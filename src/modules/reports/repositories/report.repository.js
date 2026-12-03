@@ -88,7 +88,6 @@ const findAllEmployeesWithDepartments = async () => {
   return result.rows;
 };
 
-
 //=================FIND ALL CATEGORIES=======================
 const findAllCategories = async () => {
   const result = await pool.query(
@@ -96,11 +95,47 @@ const findAllCategories = async () => {
     SELECT id , name, description, created_at 
     FROM categories
     ORDER BY id;
-    `
-  )
+    `,
+  );
   return result.rows;
 };
 
+//====================claim report for processing============
+const claimReportForProcessing = async (reportId, jobId) => {
+  const result = await pool.query(
+    `UPDATE reports
+    SET status = 'PROCESSING',
+    processing_job_id = $2
+        WHERE id = $1
+        AND(
+            status = 'PENDING'
+            OR (
+                status = 'PROCESSING'
+                AND processing_job_id = $2
+              )
+            )
+          RETURNING *;
+    `,
+    [reportId, jobId],
+  );
+  return result.rows[0];
+};
+
+//======================marked report failed ================= 
+
+const markReportFailedOwned = async (reportId, jobId) => {
+  const result = await pool.query(
+    `UPDATE reports
+    SET status ='FAILED'
+    WHERE id=$1
+    AND
+    status='PROCESSING'
+    AND processing_job_id = $2
+    RETURNING *;`,
+    [reportId, jobId],
+  );
+  return result.rows[0];
+};
 
 export {
   insertReport,
@@ -112,4 +147,6 @@ export {
   findAllCategories,
   updateReportS3Key,
   findAllReportByUserId,
+  claimReportForProcessing,
+  markReportFailedOwned
 };

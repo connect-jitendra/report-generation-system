@@ -17,9 +17,9 @@ const createReport = async (req, res, next) => {
         // Delegate report creation and background job scheduling to the service layer.
         const report = await createReportService(req.user.id, reportType, format);
 
-        return res.status(201).json({
+        return res.status(202).json({
             success: true,
-            message: "Report request created successfully",
+            message: "Your report request has been submitted and queued for processing.",
             data: report,
         });
     } catch (error) {

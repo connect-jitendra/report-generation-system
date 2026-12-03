@@ -9,6 +9,7 @@ import {
     findAllEmployeesWithDepartments,
     updateReportS3Key,
     findAllCategories,
+    claimReportForProcessing,
 } from "../repositories/report.repository.js";
 
 import generateCSV from "../generators/csv.generator.js";
@@ -29,31 +30,44 @@ const reportWorker = new Worker(
             const report = await findReportById(reportId);
             console.log("2. Report Details:", report);
 
+            if (report.status === "COMPLETED" && report.s3_key) {
+                console.log(`Report ${reportId} is already completed. Skipping.`);
+                return;
+            }
+
             if (
-                !["users", "departments", "employee_departments", "categories"].includes(report.report_type) ||
+                ![
+                    "users",
+                    "departments",
+                    "employee_departments",
+                    "categories",
+                ].includes(report.report_type) ||
                 !["csv", "xlsx"].includes(report.format)
             ) {
                 throw new Error("Unsupported report type or format");
             }
 
-            const updateStatus = await updateReportStatus(reportId, "PROCESSING");
-            console.log("3. Report Status:", updateStatus.status);
+            const claimedReport = await claimReportForProcessing(reportId, job.id);
 
-
+            if (!claimedReport) {
+                console.log(`Report ${reportId} could not be claimed. Skipping.`);
+                return;
+            }
+            console.log("3. Report Status:", claimedReport.status);
             let reportData;
 
             if (report.report_type === "users") {
                 reportData = await findAllUsers();
                 console.log("4. Total users fetched:", reportData.length);
-
             } else if (report.report_type === "departments") {
                 reportData = await findAllDepartments();
                 console.log("4.1. Total departments fetched:", reportData.length);
-
             } else if (report.report_type === "employee_departments") {
                 reportData = await findAllEmployeesWithDepartments();
-                console.log("4.2 Total Employees with Departments :", reportData.length);
-
+                console.log(
+                    "4.2 Total Employees with Departments :",
+                    reportData.length,
+                );
             } else if (report.report_type === "categories") {
                 reportData = await findAllCategories();
                 console.log("Total categories fetched:", reportData.length);
@@ -79,11 +93,18 @@ const reportWorker = new Worker(
 
             console.log("6. Report Status:", completedReport.status);
         } catch (error) {
-            // Mark failed jobs in PostgreSQL and propagate the error to BullMQ.
-            console.error("Report generation failed:", error);
+            const maxAttempts = job.opts.attempts ?? 1;
+            const currentAttempts = job.attemptsMade + 1;
 
-            await updateReportStatus(reportId, "FAILED");
+            console.error(
+                `Report failed on attempt ${currentAttempts}/${maxAttempts}:`,
+                error,
+            );
 
+            const isLastAttempt = currentAttempts >= maxAttempts;
+            if (isLastAttempt) {
+                await updateReportStatus(reportId, "FAILED");
+            }
             throw error;
         }
     },
