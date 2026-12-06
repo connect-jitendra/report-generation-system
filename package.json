@@ -9,9 +9,10 @@
     "migrate": "node scripts/migrate.js",
     "migrate:dry": "node scripts/migrate.js --dry-run",
     "seed": "node scripts/seed.js",
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:worker\"",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:worker\" \"npm run dev:dispatcher\"",
     "dev:server": "nodemon src/server.js",
-    "dev:worker": "node src/modules/reports/workers/report.worker.js"
+    "dev:worker": "node src/modules/reports/workers/report.worker.js",
+    "dev:dispatcher": "node src/modules/reports/dispatchers/dispatcher.start.js"
   },
   "repository": {
     "type": "git",

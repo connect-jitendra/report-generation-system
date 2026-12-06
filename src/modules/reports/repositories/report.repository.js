@@ -1,7 +1,7 @@
 import pool from "../../../config/db.js";
 
-const insertReport = async (userId, reportType, format) => {
-  const result = await pool.query(
+const insertReport = async (client, userId, reportType, format) => {
+  const result = await client.query(
     `
     INSERT INTO reports(user_id, report_type, format)
     VALUES ($1, $2, $3)

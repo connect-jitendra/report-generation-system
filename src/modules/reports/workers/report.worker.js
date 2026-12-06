@@ -15,6 +15,7 @@ import {
 import generateCSV from "../generators/csv.generator.js";
 import { uploadReportToS3 } from "../services/reportStorage.service.js";
 import generateXLSX from "../generators/xlsx.generator.js";
+import { workerRedisConfig } from "../../../config/redis.js";
 
 // Process report generation jobs asynchronously using BullMQ and Redis.
 const reportWorker = new Worker(
@@ -111,10 +112,7 @@ const reportWorker = new Worker(
 
     // Connect to the same Redis instance used by the report queue.
     {
-        connection: {
-            host: "localhost",
-            port: 6379,
-        },
+        connection: workerRedisConfig,
     },
 );
 

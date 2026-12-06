@@ -62,7 +62,7 @@ test("POST /api/reports should reject invalid report type", async () => {
     const response = await request(app)
         .post("/api/reports")
         .send({
-            reportType: "departments",
+            reportType: "invalid_report_type",
             format: "csv",
         });
 
